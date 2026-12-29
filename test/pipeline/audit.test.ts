@@ -71,6 +71,44 @@ describe("final output check", () => {
     }),
   )
 
+  it.effect("checks the example quotes of the first way of working", () =>
+    Effect.gen(function* () {
+      const p = yield* sample()
+      const example = (quote: string) => ({ promptId: "p1", quote })
+      const axis = { key: "framing", first: 1, second: 0 } as const
+      const balance = (quote: string) => ({
+        axes: [{ ...axis, examples: { first: [example(quote)], second: [] } }],
+        conversations: 1,
+        rejected: 0,
+      })
+      const r = check({ ...p, axisBalance: balance(`token ${TOKEN}`) }, "strict")
+      expect(r.profile.axisBalance).toEqual(balance("token [SECRET]"))
+      expect(r.blocked).toBe(true)
+    }),
+  )
+
+  it.effect("checks date fields that hold other text", () =>
+    Effect.gen(function* () {
+      const p = yield* sample()
+      const [source, ...rest] = p.usage!.sources
+      const byMonth = [{ ...source!.byMonth[0]!, month: EMAIL }]
+      const r = check(
+        {
+          ...p,
+          usage: {
+            ...p.usage!,
+            pricingVersion: EMAIL,
+            sources: [{ ...source!, byMonth }, ...rest],
+          },
+        },
+        "strict",
+      )
+      expect(r.profile.usage!.pricingVersion).toBe("[EMAIL]")
+      expect(r.profile.usage!.sources[0]!.byMonth[0]!.month).toBe("[EMAIL]")
+      expect(r.blocked).toBe(true)
+    }),
+  )
+
   it.effect("usage model ids are codes: a fine-tuned id is neither masked nor reported", () =>
     Effect.gen(function* () {
       const p = yield* sample()
