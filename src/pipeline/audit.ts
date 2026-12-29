@@ -79,10 +79,6 @@ const MACHINE_KEYS: ReadonlySet<string> = new Set([
   "timezone",
   "kind",
   "source",
-  "month",
-  "first",
-  "last",
-  "pricingVersion",
   "currency",
   // interaction episodes (plan 20 B): session ids, turn roles, task types, episode references
   "session",

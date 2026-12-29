@@ -58,10 +58,18 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 const KEY_NAMES =
   "password|passwd|pwd|passphrase|secret|client[_-]?secret|token|access[_-]?token|refresh[_-]?token|auth[_-]?token|api[_-]?key|apikey|access[_-]?key|secret[_-]?key|private[_-]?key|credentials?"
 
+const ASSIGN = `["']?\\s*[:=]\\s*["']?`
+const CHAR = `[^\\s"',;]`
+/** Up to the closing quote (not an escaped one), unless the content is only the marker. */
+const QUOTED = [`"`, `'`]
+  .map((q) => `(?<=${q})(?!\\[SECRET\\]${q})(?:\\\\.|[^${q}\\\\\\n]){4,}(?=${q})`)
+  .join("|")
+
 export const BASE_RULES: ReadonlyArray<RedactRule> = [
   {
     name: "private-key",
-    pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
+    pattern:
+      /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)/g,
     replace: SECRET,
   },
   {
@@ -114,6 +122,16 @@ export const BASE_RULES: ReadonlyArray<RedactRule> = [
     replace: "[UUID]",
   },
   { name: "hex-hash", pattern: /\b[0-9a-f]{32,}\b/gi, replace: "[HASH]" },
+  // A long key name can look random too: keep the `=` after it, so FINAL_RULES find the value.
+  {
+    name: "high-entropy",
+    pattern: new RegExp(
+      `(?<![A-Za-z0-9+_-])[A-Za-z0-9+_-]{32,}(?<=${KEY_NAMES})(?=${ASSIGN}(?:${QUOTED}|${CHAR}{4}))`,
+      "gi",
+    ),
+    replace: SECRET,
+    accept: looksRandom,
+  },
   {
     name: "high-entropy",
     pattern: /[A-Za-z0-9+_-]{32,}={0,2}/g,
@@ -183,9 +201,39 @@ export const usernameRule = (username: string | null): ReadonlyArray<RedactRule>
       ]
     : []
 
+/** A key name, or a longer one that is already masked. */
+const KEY = `(?:${KEY_NAMES}|\\[SECRET\\])`
+/** Another key: it follows directly when the first one is empty (`DB_PASSWORD=⏎DB_TOKEN="…"`). */
+const NEXT_KEY = `${CHAR}*?${KEY}${ASSIGN}`
+
+/**
+ * Wider forms of two base rules. They run after every other rule, so they can only mask more: run
+ * earlier, they would cut a card number or URL and hide the rest from the rule that knows it.
+ */
+const FINAL_RULES: ReadonlyArray<RedactRule> = [
+  // No username, and up to the last `@`: the password may contain one. The email rule may have
+  // taken that `@` already.
+  {
+    name: "connection-string",
+    pattern: /:\/\/:[^\s/]+(@|\[EMAIL\])/g,
+    replace: (_m, end) => `://${SECRET}${end}`,
+  },
+  // The key name may end a longer identifier (DB_PASSWORD, dbPassword).
+  {
+    name: "key-value-secret",
+    pattern: new RegExp(
+      `(${KEY})(${ASSIGN})(?:${QUOTED}|(?!\\[SECRET\\](?:[\\s"',;]|$))` +
+        `(?:(?:${NEXT_KEY})+(?:${QUOTED}|${CHAR}*)|${CHAR}{4,}))`,
+      "gi",
+    ),
+    replace: (_m, key, sep) => `${key}${sep}${SECRET}`,
+  },
+]
+
 export const makeRules = (username: string | null): ReadonlyArray<RedactRule> => [
   ...BASE_RULES,
   ...usernameRule(username),
+  ...FINAL_RULES,
 ]
 
 /** Apply rules in order; counts are added to `counts` by rule name. */

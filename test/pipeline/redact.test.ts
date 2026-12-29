@@ -24,6 +24,51 @@ describe("redact: must redact", () => {
     ["key-value-secret", "password=hunter22", "password=[SECRET]"],
     ["key-value-secret", 'API_KEY: "abcd1234efgh"', 'API_KEY: "[SECRET]"'],
     ["key-value-secret", "set token = s3cr3t-value", "set token = [SECRET]"],
+    // the key name may be the end of a longer identifier
+    ["key-value-secret", "DB_PASSWORD=hunter22", "DB_PASSWORD=[SECRET]"],
+    ["key-value-secret", "export PGPASSWORD=hunter22", "export PGPASSWORD=[SECRET]"],
+    ["key-value-secret", '"dbPassword": "hunter22"', '"dbPassword": "[SECRET]"'],
+    [
+      "key-value-secret",
+      "aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      "aws_secret_access_key = [SECRET]",
+    ],
+    // an empty value: the next key must not hide its own value from the rule
+    ["key-value-secret", 'DB_PASSWORD=\nDB_TOKEN="hunter22"', 'DB_PASSWORD=\n[SECRET]"'],
+    // a quoted value goes on to its closing quote
+    ["key-value-secret", 'DB_PASSWORD="ab;cd!"', 'DB_PASSWORD="[SECRET]"'],
+    ["key-value-secret", "password: 'two words, here' ok", "password: '[SECRET]' ok"],
+    ["key-value-secret", '{"dbPassword": "a\\"hunter22"}', '{"dbPassword": "[SECRET]"}'],
+    // a long key name can look random itself
+    ["key-value-secret", "clientProductionOAuth2RefreshToken=hunter22", "[SECRET]=[SECRET]"],
+    // … or be the end of a password, which must not show
+    ["high-entropy", '"WindmillTango39ApricotHarborPassphrase"', '"[SECRET]"'],
+    [
+      "high-entropy",
+      "curl -u 'bob:BlueGiraffe9PurpleZebra42Password=' https://example.com",
+      "curl -u 'bob:[SECRET]' https://example.com",
+    ],
+    [
+      "key-value-secret",
+      "curl -u 'bob:BlueGiraffe9PurpleZebra42Password=' -H 'x: y'",
+      "curl -u 'bob:[SECRET]='[SECRET]'x: y'",
+    ],
+    [
+      "high-entropy",
+      "BlueGiraffe9PurpleZebra42Password=\nZx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0Lm",
+      "[SECRET]=\n[SECRET]",
+    ],
+    [
+      "key-value-secret",
+      'DB_PASSWORD=\nclientProductionOAuth2RefreshToken="hunter22"',
+      'DB_PASSWORD=\n[SECRET]"',
+    ],
+    ["key-value-secret", "DB_PASSWORD=[SECRET]1234", "DB_PASSWORD=[SECRET]"],
+    // the other rules see the whole value first: nothing is left behind, or cut off its neighbour
+    ["key-value-secret", "DB_PASSWORD=4111 1111 1111 1111 ok", "DB_PASSWORD=[SECRET] ok"],
+    ["key-value-secret", "DB_PASSWORD=http://app.corp/in;sid=abc", "DB_PASSWORD=[SECRET]"],
+    ["key-value-secret", "DB_PASSWORD=123-456\n4111 1111 1111 1111", "DB_PASSWORD=[SECRET]\n[ID]"],
+    ["key-value-secret", "DB_PASSWORD=hunter22 2FA is on", "DB_PASSWORD=[SECRET] 2FA is on"],
     // bearer
     ["bearer", "Authorization: Bearer abc.def.ghi123", "Authorization: Bearer [SECRET]"],
     [
@@ -40,6 +85,11 @@ describe("redact: must redact", () => {
     ],
     ["private-key", "-----BEGIN OPENSSH PRIVATE KEY-----\nb3Bl", "[SECRET]"],
     ["private-key", "x -----BEGIN PRIVATE KEY-----abc-----END PRIVATE KEY----- y", "x [SECRET] y"],
+    [
+      "private-key",
+      "x -----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlQOY/ab+c\n-----END PGP PRIVATE KEY BLOCK----- y",
+      "x [SECRET] y",
+    ],
     // connection strings
     [
       "connection-string",
@@ -52,6 +102,10 @@ describe("redact: must redact", () => {
       "mongodb+srv://[SECRET]@cluster0.mongodb.net",
     ],
     ["connection-string", "redis://default:secret@cache:6379", "redis://[SECRET]@cache:6379"],
+    ["connection-string", "redis://:secret@cache:6379", "redis://[SECRET]@cache:6379"],
+    ["connection-string", "redis://:P@ss.word@cache:6379/0", "redis://[SECRET]@cache:6379/0"],
+    // the email rule has already taken the end of the password and the host
+    ["connection-string", "redis://:a!bc@cache.example.com:6379", "redis://[SECRET][EMAIL]:6379"],
     // email
     ["email", "mail me at alice.chen@example.com", "mail me at [EMAIL]"],
     ["email", "a+tag@sub.example.co.uk,", "[EMAIL],"],
@@ -112,9 +166,11 @@ describe("redact: must NOT redact", () => {
     ["lowercase id", "a123456789"],
     ["short username substring", "aliceblue color"],
     ["key without value", "what is a password manager?"],
+    ["setting that only contains a key name", "set max_tokens=4096 for the tokenizer: fast"],
+    ["already redacted value", 'OPENAI_API_KEY=[SECRET] and dbPassword: "[SECRET]"'],
     ["kebab-case slug with a short hash", "checkout codex-claude-code-prompt-bd8471e3-2026-10-23"],
   ] as const)("%s", (_name, input) => {
-    expect(run(input).text).toBe(input)
+    expect(run(input)).toEqual({ text: input, counts: {} })
   })
 
   it.each(["node", "dev", "app", "user", "Root", "ubuntu"])(
