@@ -597,7 +597,7 @@ export const THEMES: ReadonlyArray<Theme> = [
   },
   {
     id: "studio",
-    version: 47,
+    version: 48,
     color: {
       light: {
         bg: "#fff7f4",

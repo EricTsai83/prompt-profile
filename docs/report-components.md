@@ -34,7 +34,8 @@ regression gate, not proof of identical typography on every operating system or 
 
 The command generates only fictional profiles and checks all seven looks, both languages,
 light and dark schemes, narrow and desktop widths, keyboard and touch controls, reduced
-motion, accessibility and print. Generation examples include partial, unavailable and confirmed
+motion, accessibility and print. Hero text and role art must stay uncovered, and text must not
+run onto a look's color block, on both sides of the 760px breakpoint. Generation examples include partial, unavailable and confirmed
 zero measurements. No history, login or model calls are needed.
 
 CI runs these checks for pull requests and main pushes. Releases must pass the same reusable

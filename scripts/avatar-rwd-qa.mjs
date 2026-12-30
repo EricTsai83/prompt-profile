@@ -23,7 +23,12 @@ try {
             .querySelector(innerWidth <= 760 ? ".hero h1" : ".hero .copy")
             .getBoundingClientRect()
           return {
-            factsBelow: facts.top >= art.bottom && facts.top >= copy.bottom,
+            // A look with a color block keeps the art on it, beside the facts.
+            factsBelow:
+              facts.top >= copy.bottom &&
+              (document.querySelector(".hero .split")
+                ? facts.right <= art.left
+                : facts.top >= art.bottom),
             width: art.width,
             height: art.height,
             gap: art.top - copy.bottom,
