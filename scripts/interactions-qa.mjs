@@ -69,8 +69,8 @@ try {
           if (await generation.evaluate((n) => n.open))
             throw new Error("Execution details cannot be closed with touch")
           const about = page.locator(".preference-evidence>.def-head .def>summary")
-          const checkPopover = async () => {
-            const geometry = await about.evaluate((summary) => {
+          const measurePopover = () =>
+            about.evaluate((summary) => {
               const trigger = summary.getBoundingClientRect()
               const body = summary.parentElement.querySelector(".def-body").getBoundingClientRect()
               return {
@@ -81,13 +81,22 @@ try {
                 viewport: innerWidth,
               }
             })
-            if (
-              geometry.height <= 0 ||
-              geometry.gap < 0 ||
-              geometry.gap > 12 ||
-              geometry.left < 0 ||
-              geometry.right > geometry.viewport
-            )
+          const isPlaced = (geometry) =>
+            geometry.height > 0 &&
+            geometry.gap >= 0 &&
+            geometry.gap <= 12 &&
+            geometry.left >= 0 &&
+            geometry.right <= geometry.viewport
+          // After the long scroll to the trigger, Chromium may apply :hover late or drop it for a
+          // moment on a slow machine: measure again until it settles.
+          const checkPopover = async () => {
+            const deadline = Date.now() + 5000
+            let geometry = await measurePopover()
+            while (!isPlaced(geometry) && Date.now() < deadline) {
+              await page.waitForTimeout(50)
+              geometry = await measurePopover()
+            }
+            if (!isPlaced(geometry))
               throw new Error(
                 `Definition placement: ${look}/${language}/${colorScheme}/${width}: ${JSON.stringify(geometry)}`,
               )
