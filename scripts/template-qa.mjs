@@ -11,6 +11,8 @@
  * Runs axe-core (WCAG 2.2 A and AA rules) on both views of every look, width and color scheme,
  * and checks that motion plays by default and stops for `prefers-reduced-motion`. Screenshots are
  * taken with reduced motion so no capture lands mid-animation.
+ *
+ * Checks that nothing covers the hero's text or role art, at more widths than the screenshots.
  */
 import { createRequire } from "node:module"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -257,6 +259,80 @@ for (const look of LOOKS)
     results.push({ look, variant, width: 360, errors })
     await page.close()
   }
+/**
+ * Hero content that is covered by another element or runs onto the color block (`.split`).
+ * Neither changes the page's size, so the overflow check above does not see them.
+ */
+const heroProblems = (page) =>
+  page.evaluate(() => {
+    const hero = document.querySelector(".hero")
+    hero.scrollIntoView()
+    const split = hero.querySelector(".split")?.getBoundingClientRect()
+    const problems = []
+    const inspect = (name, target, rect, mayUseSplit) => {
+      for (const at of [0.02, 0.25, 0.5, 0.75, 0.98]) {
+        const x = rect.left + rect.width * at
+        const top = document.elementFromPoint(x, rect.top + rect.height / 2)
+        if (!top || !(target.contains(top) || top.contains(target))) {
+          problems.push(`${name} is covered by ${top ? top.className || top.tagName : "nothing"}`)
+          break
+        }
+      }
+      if (
+        !mayUseSplit &&
+        split?.width > 0 &&
+        rect.right > split.left &&
+        rect.left < split.right &&
+        rect.bottom > split.top &&
+        rect.top < split.bottom
+      )
+        problems.push(`${name} runs onto the color block`)
+    }
+    const texts = document.createTreeWalker(hero, NodeFilter.SHOW_TEXT)
+    let lines = 0
+    while (texts.nextNode()) {
+      const text = texts.currentNode
+      const parent = text.parentElement
+      if (!text.data.trim() || !parent.checkVisibility()) continue
+      // The help control's accessible name is visually hidden on purpose.
+      if (parent.closest(".def-label")) continue
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      for (const rect of range.getClientRects()) {
+        // Only whitespace around the text gives an empty box.
+        if (rect.width < 1 || rect.height < 1) continue
+        lines++
+        inspect(`"${text.data.trim().slice(0, 40)}"`, parent, rect, false)
+      }
+    }
+    if (!lines) problems.push("no visible hero text")
+    const facts = hero.querySelector(".report-facts")
+    inspect("facts row", facts, facts.getBoundingClientRect(), false)
+    const art = hero.querySelector(".role-avatar")
+    if (art?.checkVisibility()) inspect("role art", art, art.getBoundingClientRect(), true)
+    return [...new Set(problems)]
+  })
+// 760 / 761 is where the hero changes between its narrow and wide composition.
+await Promise.all(
+  LOOKS.map(async (look) => {
+    const page = await browser.newPage({ reducedMotion: "reduce" })
+    for (const variant of ["", "-long-private"]) {
+      await page.goto(pathToFileURL(resolve(`tmp/template-edges/${look}${variant}.html`)).href)
+      for (const lang of ["en", "zh-TW"]) {
+        await page.locator(`label[for="lang-${lang}"]`).first().click()
+        for (const width of [320, 360, 760, 761, 900, 1024, 1440, 1920]) {
+          await page.setViewportSize({ width, height: 1600 })
+          for (const colorScheme of ["light", "dark"]) {
+            await page.emulateMedia({ colorScheme, reducedMotion: "reduce" })
+            const errors = await heroProblems(page)
+            results.push({ look: `${look}${variant}`, hero: lang, width, colorScheme, errors })
+          }
+        }
+      }
+    }
+    await page.close()
+  }),
+)
 await browser.close()
 writeFileSync(`${root}/computed-styles.json`, `${JSON.stringify(styles, null, 2)}\n`)
 if (!COMPARES_STYLES) {

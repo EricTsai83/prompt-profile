@@ -126,6 +126,11 @@ export const avatarFor = (
   return art ? avatarSvg(art[1], art[2]) : avatarSvg("neutral")
 }
 
+/**
+ * The role art beside the hero's copy, with the facts in a row below both. In a look with a color
+ * block (`.split`) the block fills the art's column at full height, and the facts stay in the
+ * copy's column: they would be unreadable on the block.
+ */
 export const avatarStyle = `
 html:root .hero .role-avatar img{display:block;width:100%;height:auto}
 html:root .hero:has(.role-avatar)>.report-facts{grid-column:1/-1;grid-row:2;margin:0;padding-top:16px;border-top:1px solid var(--border)}
@@ -134,6 +139,12 @@ html:root .hero:has(.role-avatar){display:grid;grid-template-columns:minmax(0,1f
 html:root .hero:has(.role-avatar) .copy{max-width:none;min-width:0}
 html:root .hero .graphic.role-avatar{display:block;position:static;grid-column:2;grid-row:1;width:100%;max-width:230px;height:auto;aspect-ratio:2/3;transform:none;margin:0;justify-self:end}
 html:root .hero:has(.role-avatar) .identity-signatures{grid-column:1/-1;grid-row:3}
+@media(min-width:761px){
+html:root .hero:has(.split):has(.role-avatar){grid-template-columns:minmax(0,1fr) 32%;column-gap:var(--space-8)}
+html:root .hero:has(.role-avatar)>.split{grid-column:2;left:0;width:auto}
+html:root .hero:has(.split):has(.role-avatar)>.report-facts{grid-column:1}
+html:root .hero:has(.split) .graphic.role-avatar{grid-row:1/span 2;justify-self:center;margin-left:var(--space-8)}
+}
 @media(max-width:760px){
 html:root .hero:has(.role-avatar){grid-template-columns:minmax(0,1fr) clamp(64px,18vw,120px);gap:12px 16px;align-items:center}
 html:root .hero:has(.role-avatar) .copy{display:contents}

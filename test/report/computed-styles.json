@@ -5903,12 +5903,12 @@
       "font-weight": "400",
       "letter-spacing": "normal",
       "line-height": "26.25px",
-      "gap": "20px",
-      "grid-template-columns": "660.812px 239.188px"
+      "gap": "20px 32px",
+      "grid-template-columns": "593.609px 294.391px"
     },
     ".hero h1": {
       "display": "block",
-      "width": "660.812px",
+      "width": "593.609px",
       "max-width": "none",
       "padding": "0px",
       "margin": "0px 0px 12px",
@@ -5926,7 +5926,7 @@
     },
     ".hero .tagline": {
       "display": "block",
-      "width": "660.812px",
+      "width": "593.609px",
       "max-width": "none",
       "padding": "0px",
       "margin": "0px",
@@ -5962,7 +5962,7 @@
     },
     ".hero .report-facts": {
       "display": "flex",
-      "width": "920px",
+      "width": "593.609px",
       "max-width": "none",
       "padding": "16px 0px 0px",
       "margin": "0px",
@@ -6321,12 +6321,12 @@
       "font-weight": "400",
       "letter-spacing": "normal",
       "line-height": "26.25px",
-      "gap": "20px",
-      "grid-template-columns": "660.812px 239.188px"
+      "gap": "20px 32px",
+      "grid-template-columns": "593.609px 294.391px"
     },
     ".hero h1": {
       "display": "block",
-      "width": "660.812px",
+      "width": "593.609px",
       "max-width": "none",
       "padding": "0px",
       "margin": "0px 0px 12px",
@@ -6344,7 +6344,7 @@
     },
     ".hero .tagline": {
       "display": "block",
-      "width": "660.812px",
+      "width": "593.609px",
       "max-width": "none",
       "padding": "0px",
       "margin": "0px",
@@ -6380,7 +6380,7 @@
     },
     ".hero .report-facts": {
       "display": "flex",
-      "width": "920px",
+      "width": "593.609px",
       "max-width": "none",
       "padding": "16px 0px 0px",
       "margin": "0px",

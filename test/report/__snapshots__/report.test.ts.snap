@@ -49,7 +49,8 @@ p{margin:0}
 .switch label{padding:4px 12px;border-radius:999px;font-size:var(--text-sm);cursor:pointer;color:var(--muted);transition:background-color var(--motion-fast) var(--ease-out),color var(--motion-fast) var(--ease-out)}
 .lang-input{position:absolute;opacity:0;pointer-events:none}
 .hero{position:relative;overflow:hidden;border-radius:var(--hero-radius);padding:36px 40px;border:var(--hero-border);border-top:var(--hero-top);border-bottom:var(--hero-bottom);background:var(--id-bg);color:var(--id-fg)}
-.hero .split{position:absolute;right:0;top:0;bottom:0;width:34%;background:var(--id-split)}
+.hero .split{position:absolute;right:0;top:0;bottom:0;width:34%;background:var(--id-split);z-index:-1}
+.hero:has(.split){isolation:isolate}
 .hero .copy{position:relative;max-width:60%}
 .hero h1{font-family:var(--title-font);font-weight:var(--title-weight);font-size:var(--title-size);letter-spacing:var(--title-tracking);max-width:var(--title-measure);margin-bottom:12px}
 .hero .tagline{font-size:var(--text-xl);line-height:1.45;color:var(--id-muted);display:block}
@@ -217,6 +218,12 @@ html:root .hero:has(.role-avatar){display:grid;grid-template-columns:minmax(0,1f
 html:root .hero:has(.role-avatar) .copy{max-width:none;min-width:0}
 html:root .hero .graphic.role-avatar{display:block;position:static;grid-column:2;grid-row:1;width:100%;max-width:230px;height:auto;aspect-ratio:2/3;transform:none;margin:0;justify-self:end}
 html:root .hero:has(.role-avatar) .identity-signatures{grid-column:1/-1;grid-row:3}
+@media(min-width:761px){
+html:root .hero:has(.split):has(.role-avatar){grid-template-columns:minmax(0,1fr) 32%;column-gap:var(--space-8)}
+html:root .hero:has(.role-avatar)>.split{grid-column:2;left:0;width:auto}
+html:root .hero:has(.split):has(.role-avatar)>.report-facts{grid-column:1}
+html:root .hero:has(.split) .graphic.role-avatar{grid-row:1/span 2;justify-self:center;margin-left:var(--space-8)}
+}
 @media(max-width:760px){
 html:root .hero:has(.role-avatar){grid-template-columns:minmax(0,1fr) clamp(64px,18vw,120px);gap:12px 16px;align-items:center}
 html:root .hero:has(.role-avatar) .copy{display:contents}
