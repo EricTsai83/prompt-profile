@@ -27,9 +27,10 @@ pnpm test:report-ui
 ```
 
 The lockfile pins Playwright and its Chromium revision. No installed Chrome or personal cache
-path is required. The reviewed computed-style baseline uses macOS system fonts, so run the
-baseline checks on macOS, as CI does. This is a browser and layout regression gate, not proof
-of identical typography on every operating system or browser.
+path is required. The reviewed computed-style baseline uses the system fonts of CI's
+`ubuntu-24.04` runner. Other systems run every other check and skip that comparison; another
+Linux setup may have different fonts, so CI's result decides. This is a browser and layout
+regression gate, not proof of identical typography on every operating system or browser.
 
 The command generates only fictional profiles and checks all seven looks, both languages,
 light and dark schemes, narrow and desktop widths, keyboard and touch controls, reduced
@@ -40,8 +41,9 @@ CI runs these checks for pull requests and main pushes. Releases must pass the s
 workflow before publication. Failures retain fictional screenshots and check results as a
 GitHub Actions artifact for seven days. Local output is under `tmp/template-qa/`.
 
-For an intentional design change, review screenshots before running
-`UPDATE_STYLES=1 pnpm test:report-ui`. Inspect the diff in
-`test/report/computed-styles.json`; never update it merely to make a failing check pass.
+For an intentional design change, push it, then download the `report-ui-failure` artifact of the
+failed CI job. Review its screenshots, copy its `computed-styles.json` to
+`test/report/computed-styles.json` and inspect the diff; never update it merely to make a
+failing check pass. (On Ubuntu 24.04, `UPDATE_STYLES=1 pnpm test:report-ui` also writes it.)
 The check fails if its baseline is missing. Update the relevant theme versions when the
 rendered design changes. Content coverage alone is not a reason to change the baseline.

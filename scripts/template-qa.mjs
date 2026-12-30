@@ -4,7 +4,8 @@
  *
  * Also records the computed styles of key elements per look, width and color scheme and compares
  * them with `test/report/computed-styles.json`, which catches cascade-order regressions that HTML
- * snapshots miss. `UPDATE_STYLES=1` rewrites the table after an intended visual change.
+ * snapshots miss. The table depends on system fonts, so only Linux, as in CI, compares it.
+ * `UPDATE_STYLES=1` rewrites it after an intended visual change.
  * `QA_OUT` picks the capture folder, so two runs can be compared file by file.
  *
  * Runs axe-core (WCAG 2.2 A and AA rules) on both views of every look, width and color scheme,
@@ -36,6 +37,9 @@ const axeViolations = async (page) => {
 }
 const LOOKS = ["classic", "signal", "afterhours", "studio", "prism", "slate", "folio"]
 const STYLE_TABLE = resolve("test/report/computed-styles.json")
+const COMPARES_STYLES = process.platform === "linux"
+if (process.env.UPDATE_STYLES && !COMPARES_STYLES)
+  throw new Error("Update the style baseline with the Linux styles from CI's artifact")
 /** Elements whose look-specific styles matter most; the first match of each is measured. */
 const KEY_ELEMENTS = [
   ".page",
@@ -255,7 +259,9 @@ for (const look of LOOKS)
   }
 await browser.close()
 writeFileSync(`${root}/computed-styles.json`, `${JSON.stringify(styles, null, 2)}\n`)
-if (process.env.UPDATE_STYLES) {
+if (!COMPARES_STYLES) {
+  console.log("Style baseline not compared: it uses the Linux fonts of CI")
+} else if (process.env.UPDATE_STYLES) {
   writeFileSync(STYLE_TABLE, `${JSON.stringify(styles, null, 2)}\n`)
 } else {
   if (!existsSync(STYLE_TABLE))
